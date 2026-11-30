@@ -24,6 +24,11 @@ async function refreshNextDue() {
 }
 
 export function initScheduler() {
+    // SCHEDULER_ENABLED=false: no scheduled-message job at all (zero DB polling)
+    if (process.env.SCHEDULER_ENABLED === "false") {
+        logger.info("Cron", "Scheduler disabled (SCHEDULER_ENABLED=false)");
+        return;
+    }
     // Run every minute
     cron.schedule("* * * * *", async () => {
         try {
