@@ -16,6 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Bot, ArrowRight, Loader2 } from "lucide-react";
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -117,8 +118,8 @@ function LoginForm() {
                   <FormItem>
                     <FormLabel className="text-foreground/80">{t('password')}</FormLabel>
                     <FormControl>
-                      <Input
-                        type="password"
+                      <PasswordInput
+                        
                         placeholder="••••••••"
                         className="h-12 px-4 rounded-xl bg-background/50 border-white/20 dark:border-white/10 focus-visible:ring-primary/50 transition-all font-medium"
                         {...field}

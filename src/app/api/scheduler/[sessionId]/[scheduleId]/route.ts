@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser, canAccessSession } from "@/lib/api-auth";
 import moment from "moment-timezone";
+import { invalidateScheduler } from "@/lib/cron";
 
 export async function PUT(
     request: NextRequest,
@@ -73,6 +74,8 @@ export async function PUT(
             }
         });
 
+        invalidateScheduler();
+
         return NextResponse.json(updated);
     } catch (error) {
         console.error("Update schedule error:", error);
@@ -112,6 +115,7 @@ export async function DELETE(
         }
 
         await prisma.scheduledMessage.delete({ where: { id: scheduleId } });
+        invalidateScheduler();
         return NextResponse.json({ status: true, message: "Operation successful" });
 
     } catch (error) {

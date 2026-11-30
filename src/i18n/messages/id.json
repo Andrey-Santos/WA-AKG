@@ -45,7 +45,9 @@
     "next": "Berikutnya",
     "unknown": "Tidak Diketahui",
     "deleted": "Berhasil dihapus",
-    "sortBy": "Urutkan"
+    "sortBy": "Urutkan",
+    "showPassword": "Tampilkan kata sandi",
+    "hidePassword": "Sembunyikan kata sandi"
   },
   "language": {
     "label": "Bahasa",
@@ -348,6 +350,14 @@
     "removeFromNameHint": "Kata yang dihapus dari nama saat memakai @Nome, dipisah dengan koma.",
     "firstNameOnlyLabel": "Hanya nama depan",
     "firstNameOnlyHint": "@Nome hanya memakai kata pertama dari nama.",
+    "stopButton": "Hentikan",
+    "stopping": "Menghentikan...",
+    "resumeButton": "Lanjutkan",
+    "broadcastStopped": "Siaran dihentikan",
+    "stoppedToast": "Siaran dihentikan: {sent} terkirim, {pending} tertunda.",
+    "stopFailed": "Tidak dapat menghentikan siaran",
+    "resumeStarted": "Melanjutkan: sisa {count} kontak (yang sudah menerima dilewati).",
+    "resumeFailed": "Tidak dapat melanjutkan siaran",
     "importTitle": "Impor kontak dari ponsel",
     "importSearch": "Cari nama atau nomor...",
     "importSelectAll": "Pilih semua ({count})",

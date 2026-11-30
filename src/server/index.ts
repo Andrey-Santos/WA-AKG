@@ -54,6 +54,8 @@ const handle = app.getRequestHandler();
 app.prepare().then(async () => {
   // Run runtime database migrations directly on application start
   await runAutoMigration();
+  // A broadcast left "running" by a restart lost its loop: mark it stopped so it can be resumed
+  await import("../modules/whatsapp/broadcast-runner").then(m => m.markInterruptedBroadcasts()).catch(() => {});
 
   const server = createServer(async (req, res) => {
     try {
@@ -103,9 +105,6 @@ app.prepare().then(async () => {
   // Initialize WhatsApp Manager
   waManager.setup(io);
   waManager.loadSessions();
-
-  // Start Scheduler
-  import("../modules/whatsapp/scheduler").then(m => m.startScheduler());
 
   // Cloudflare 520 Fix: increase keep-alive timeout so Node doesn't kill idle connections that Cloudflare expects to reuse
   // See: https://github.com/vercel/next.js/issues/48962

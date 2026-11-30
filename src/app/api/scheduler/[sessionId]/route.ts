@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser, canAccessSession } from "@/lib/api-auth";
 import moment from "moment-timezone";
+import { invalidateScheduler } from "@/lib/cron";
 
 // GET: List Scheduled Messages
 export async function GET(
@@ -123,6 +124,8 @@ export async function POST(
                 status: "PENDING"
             }
         });
+
+        invalidateScheduler();
 
         return NextResponse.json({ status: true, message: "Message scheduled successfully", data: scheduled });
 

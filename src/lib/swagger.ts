@@ -1322,6 +1322,56 @@ All endpoints require authentication via:
                     }
                 },
 
+                "/messages/{sessionId}/broadcast/history/{logId}/stop": {
+                    post: {
+                        tags: ["Messaging"],
+                        summary: "Stop a running broadcast",
+                        description: "The send in progress finishes and nothing else goes out. The broadcast becomes `cancelled` and can be continued with /resume.",
+                        parameters: [
+                            { name: "sessionId", in: "path", required: true, schema: { type: "string" } },
+                            { name: "logId", in: "path", required: true, schema: { type: "string" }, description: "broadcastId returned when the broadcast started" }
+                        ],
+                        responses: {
+                            200: { description: "Stopping" },
+                            401: { $ref: "#/components/responses/Unauthorized" },
+                            403: { $ref: "#/components/responses/Forbidden" },
+                            404: { description: "Broadcast not found" },
+                            409: { description: "Broadcast is not running" }
+                        }
+                    }
+                },
+                "/messages/{sessionId}/broadcast/history/{logId}/resume": {
+                    post: {
+                        tags: ["Messaging"],
+                        summary: "Resume a stopped broadcast",
+                        description: "Continues a `cancelled` broadcast with the same text and options, only to recipients still `pending`. Contacts that already received it are never sent again. Sends from the last hour still count toward the hourly cap.",
+                        parameters: [
+                            { name: "sessionId", in: "path", required: true, schema: { type: "string" } },
+                            { name: "logId", in: "path", required: true, schema: { type: "string" } }
+                        ],
+                        responses: {
+                            200: {
+                                description: "Resumed",
+                                content: {
+                                    "application/json": {
+                                        schema: {
+                                            type: "object",
+                                            properties: {
+                                                status: { type: "boolean", example: true },
+                                                data: { type: "object", properties: { broadcastId: { type: "string" }, remaining: { type: "integer", description: "Recipients still to be sent" } } }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            401: { $ref: "#/components/responses/Unauthorized" },
+                            403: { $ref: "#/components/responses/Forbidden" },
+                            404: { description: "Broadcast not found" },
+                            409: { description: "Already running, or no pending recipients" },
+                            503: { $ref: "#/components/responses/SessionNotReady" }
+                        }
+                    }
+                },
                 "/messages/{sessionId}/broadcast/history/{logId}": {
                     get: {
                         tags: ["Messaging"],
@@ -1349,7 +1399,7 @@ All endpoints require authentication via:
                                                         total: { type: "integer" },
                                                         sent: { type: "integer" },
                                                         failed: { type: "integer" },
-                                                        status: { type: "string" },
+                                                        status: { type: "string", enum: ["running", "completed", "cancelled"], description: "cancelled = stopped by the user or interrupted by a server restart; it can be resumed" },
                                                         delay: { type: "integer" },
                                                         startedAt: { type: "string", format: "date-time" },
                                                         completedAt: { type: "string", format: "date-time", nullable: true },

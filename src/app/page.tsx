@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { ArrowRight, Bot, Github, Zap, Shield, Globe, MessageSquare, Clock, Code, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import fs from "fs";
@@ -20,7 +22,10 @@ export const metadata = {
   },
 };
 
-export default function Home() {
+export default async function Home() {
+  // Already signed in: skip the landing page
+  if ((await auth())?.user) redirect("/dashboard");
+
   const packagePath = path.join(process.cwd(), "package.json");
   let version = "v1.2.0";
   try {

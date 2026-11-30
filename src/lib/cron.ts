@@ -3,11 +3,33 @@ import cronParser from "cron-parser";
 import { prisma } from "@/lib/prisma";
 import { waManager } from "@/modules/whatsapp/manager";
 import { logger } from "./logger";
+// Next due time kept in memory so an idle minute costs no DB query (lets Neon autosuspend).
+// undefined = unknown (query once), null = nothing pending. globalThis: API routes use a separate module copy.
+// SCHEDULER_SMART_POLL=false restores the old behaviour (query the DB every minute).
+const smartPoll = process.env.SCHEDULER_SMART_POLL !== "false";
+const sched: { nextDue?: Date | null } = ((globalThis as any).__schedState ??= {});
+
+/** Call after creating/updating/deleting a scheduled message so the next tick re-reads the DB. */
+export function invalidateScheduler() {
+    sched.nextDue = undefined;
+}
+
+async function refreshNextDue() {
+    const next = await prisma.scheduledMessage.findFirst({
+        where: { status: "PENDING" },
+        orderBy: { sendAt: "asc" },
+        select: { sendAt: true },
+    });
+    sched.nextDue = next ? next.sendAt : null;
+}
+
 export function initScheduler() {
     // Run every minute
     cron.schedule("* * * * *", async () => {
         try {
             const now = new Date();
+            if (smartPoll && sched.nextDue === undefined) await refreshNextDue();
+            if (smartPoll && (sched.nextDue === null || (sched.nextDue && sched.nextDue > now))) return;
             
             // Fetch pending messages due for sending
             const pendingMessages = await prisma.scheduledMessage.findMany({
@@ -22,7 +44,7 @@ export function initScheduler() {
                 }
             });
 
-            if (pendingMessages.length === 0) return;
+            if (pendingMessages.length === 0) { await refreshNextDue(); return; }
 
             // Only log if we're actually processing things to reduce noise
             logger.info("Cron", `Found ${pendingMessages.length} messages to send`);
@@ -104,7 +126,9 @@ export function initScheduler() {
                 }
             }
 
+            await refreshNextDue();
         } catch (error) {
+            sched.nextDue = undefined;
             logger.error("Cron", "Scheduler error:", error);
         }
     });

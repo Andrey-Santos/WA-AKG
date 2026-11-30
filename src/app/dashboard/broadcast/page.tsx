@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ErrorLogPanel } from "@/components/dashboard/error-log-panel";
-import { Users, RefreshCw, Send, CheckCircle2, XCircle, Radio, Clock, AlertTriangle, History, Eye, Calendar } from "lucide-react";
+import { Users, RefreshCw, Send, CheckCircle2, XCircle, Radio, Clock, AlertTriangle, History, Eye, Calendar, Square, Play, PauseCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "@/components/dashboard/session-provider";
 import { SessionGuard } from "@/components/dashboard/session-guard";
@@ -20,7 +20,7 @@ import { useTranslations } from "next-intl";
 
 interface BroadcastProgress {
     broadcastId: string;
-    status: "running" | "completed";
+    status: "running" | "completed" | "cancelled";
     total: number;
     sent: number;
     failed: number;
@@ -65,6 +65,7 @@ export default function BroadcastPage() {
     const [message, setMessage] = useState("");
     const [delay, setDelay] = useState([2000]);
     const [antiBan, setAntiBan] = useState(true);
+    const [stopping, setStopping] = useState(false);
     const [removeWords, setRemoveWords] = useState("");
     const [firstNameOnly, setFirstNameOnly] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -91,6 +92,12 @@ export default function BroadcastPage() {
 
         const handler = (data: BroadcastProgress) => {
             setBroadcastProgress(data);
+            if (data.status === "cancelled") {
+                setLoading(false);
+                setStopping(false);
+                fetchHistory();
+                toast.info(t("stoppedToast", { sent: data.sent, pending: data.total - data.sent - data.failed }));
+            }
             if (data.status === "completed") {
                 setLoading(false);
                 // Refresh history after completion
@@ -266,6 +273,43 @@ export default function BroadcastPage() {
             lines.forEach((l, k) => { next[start + k] = l; });
             return withSpareRow(next.map(r => r ?? { number: "", name: "" }));
         });
+    };
+
+    const stopBroadcast = async (id: string) => {
+        if (!sessionId) return;
+        setStopping(true);
+        try {
+            const res = await fetch(`/api/messages/${sessionId}/broadcast/history/${id}/stop`, { method: "POST" });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                toast.error(data.message || t("stopFailed"));
+                setStopping(false);
+            }
+            // On success the server emits status "cancelled" and the socket handler finishes the UI update
+        } catch (e) {
+            console.error(e);
+            toast.error(t("stopFailed"));
+            setStopping(false);
+        }
+    };
+
+    const resumeBroadcast = async (id: string) => {
+        if (!sessionId) return;
+        try {
+            const res = await fetch(`/api/messages/${sessionId}/broadcast/history/${id}/resume`, { method: "POST" });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                setLoading(true);
+                setBroadcastProgress(null);
+                setActiveTab("new");
+                toast.info(t("resumeStarted", { count: data.data?.remaining ?? 0 }));
+            } else {
+                toast.error(data.message || t("resumeFailed"));
+            }
+        } catch (e) {
+            console.error(e);
+            toast.error(t("resumeFailed"));
+        }
     };
 
     const handleSend = async () => {
@@ -482,7 +526,9 @@ export default function BroadcastPage() {
                         {/* Live Progress */}
                         {broadcastProgress && (
                             <Card className={`border-2 transition-colors ${
-                                broadcastProgress.status === "completed"
+                                broadcastProgress.status === "cancelled"
+                                    ? "border-yellow-500/30 bg-yellow-50/30 dark:bg-yellow-950/10"
+                                    : broadcastProgress.status === "completed"
                                     ? (broadcastProgress.failed === 0 ? "border-green-500/30 bg-green-50/30 dark:bg-green-950/10" : "border-yellow-500/30 bg-yellow-50/30 dark:bg-yellow-950/10")
                                     : "border-blue-500/30 bg-blue-50/30 dark:bg-blue-950/10"
                             }`}>
@@ -490,6 +536,8 @@ export default function BroadcastPage() {
                                     <CardTitle className="flex items-center gap-2 text-lg">
                                         {broadcastProgress.status === "running" ? (
                                             <><Radio className="h-5 w-5 text-blue-500 animate-pulse" /><span>{t("broadcastInProgress")}</span></>
+                                        ) : broadcastProgress.status === "cancelled" ? (
+                                            <><PauseCircle className="h-5 w-5 text-yellow-500" /><span>{t("broadcastStopped")}</span></>
                                         ) : broadcastProgress.failed === 0 ? (
                                             <><CheckCircle2 className="h-5 w-5 text-green-500" /><span>{t("broadcastCompleted")}</span></>
                                         ) : (
@@ -531,6 +579,18 @@ export default function BroadcastPage() {
                                             </div>
                                         </div>
                                     </div>
+
+                                    {broadcastProgress.status === "running" && (
+                                        <Button variant="outline" className="w-full" onClick={() => stopBroadcast(broadcastProgress.broadcastId)} disabled={stopping}>
+                                            <Square className="h-4 w-4 mr-2" /> {stopping ? t("stopping") : t("stopButton")}
+                                        </Button>
+                                    )}
+
+                                    {broadcastProgress.status === "cancelled" && broadcastProgress.total - broadcastProgress.sent - broadcastProgress.failed > 0 && (
+                                        <Button className="w-full" onClick={() => resumeBroadcast(broadcastProgress.broadcastId)}>
+                                            <Play className="h-4 w-4 mr-2" /> {t("resumeButton")}
+                                        </Button>
+                                    )}
 
                                     {broadcastProgress.status === "running" && broadcastProgress.current && (
                                         <div className="flex items-center gap-2 text-sm px-3 py-2 bg-muted/50 rounded-lg">
@@ -593,6 +653,8 @@ export default function BroadcastPage() {
                                                     log.failed === 0
                                                         ? <CheckCircle2 className="h-8 w-8 text-green-500" />
                                                         : <AlertTriangle className="h-8 w-8 text-yellow-500" />
+                                                ) : log.status === "cancelled" ? (
+                                                    <PauseCircle className="h-8 w-8 text-yellow-500" />
                                                 ) : (
                                                     <Radio className="h-8 w-8 text-blue-500 animate-pulse" />
                                                 )}
@@ -613,6 +675,17 @@ export default function BroadcastPage() {
                                                     </span>
                                                 </div>
                                             </div>
+
+                                            {log.status === "running" && (
+                                                <Button variant="outline" size="sm" className="shrink-0" onClick={() => stopBroadcast(log.id)} disabled={stopping}>
+                                                    <Square className="h-4 w-4 mr-1" /> {t("stopButton")}
+                                                </Button>
+                                            )}
+                                            {log.status === "cancelled" && log.total - log.sent - log.failed > 0 && (
+                                                <Button size="sm" className="shrink-0" onClick={() => resumeBroadcast(log.id)}>
+                                                    <Play className="h-4 w-4 mr-1" /> {t("resumeButton")} ({log.total - log.sent - log.failed})
+                                                </Button>
+                                            )}
 
                                             {/* View button */}
                                             <Button variant="ghost" size="sm" className="shrink-0" onClick={() => openDetail(log)}>
@@ -670,6 +743,8 @@ export default function BroadcastPage() {
                             <DialogTitle className="flex items-center gap-2">
                                 {selectedLog?.status === "completed"
                                     ? <CheckCircle2 className="h-5 w-5 text-green-500" />
+                                    : selectedLog?.status === "cancelled"
+                                    ? <PauseCircle className="h-5 w-5 text-yellow-500" />
                                     : <Radio className="h-5 w-5 text-blue-500 animate-pulse" />
                                 }
                                 {t("detailTitle")}

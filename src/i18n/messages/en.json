@@ -45,7 +45,9 @@
     "next": "Next",
     "unknown": "Unknown",
     "deleted": "Deleted successfully",
-    "sortBy": "Sort by"
+    "sortBy": "Sort by",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "language": {
     "label": "Language",
@@ -348,6 +350,14 @@
     "removeFromNameHint": "Words removed from the name when @Nome is used, separated by commas.",
     "firstNameOnlyLabel": "First name only",
     "firstNameOnlyHint": "@Nome uses only the first word of the name.",
+    "stopButton": "Stop",
+    "stopping": "Stopping...",
+    "resumeButton": "Resume",
+    "broadcastStopped": "Broadcast stopped",
+    "stoppedToast": "Broadcast stopped: {sent} sent, {pending} still pending.",
+    "stopFailed": "Could not stop the broadcast",
+    "resumeStarted": "Resuming: {count} contacts left (already sent ones are skipped).",
+    "resumeFailed": "Could not resume the broadcast",
     "importTitle": "Import contacts from your phone",
     "importSearch": "Search by name or number...",
     "importSelectAll": "Select all ({count})",

@@ -45,7 +45,9 @@
     "next": "Próximo",
     "unknown": "Desconhecido",
     "deleted": "Excluído com sucesso",
-    "sortBy": "Ordenar por"
+    "sortBy": "Ordenar por",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha"
   },
   "language": {
     "label": "Idioma",
@@ -348,6 +350,14 @@
     "removeFromNameHint": "Palavras removidas do nome quando usar @Nome, separadas por vírgula.",
     "firstNameOnlyLabel": "Só o primeiro nome",
     "firstNameOnlyHint": "O @Nome usa apenas a primeira palavra do nome.",
+    "stopButton": "Parar",
+    "stopping": "Parando...",
+    "resumeButton": "Continuar",
+    "broadcastStopped": "Disparo interrompido",
+    "stoppedToast": "Disparo interrompido: {sent} enviados, {pending} pendentes.",
+    "stopFailed": "Não foi possível parar o disparo",
+    "resumeStarted": "Continuando: faltam {count} contatos (quem já recebeu é pulado).",
+    "resumeFailed": "Não foi possível continuar o disparo",
     "importTitle": "Importar contatos do celular",
     "importSearch": "Buscar por nome ou número...",
     "importSelectAll": "Selecionar todos ({count})",

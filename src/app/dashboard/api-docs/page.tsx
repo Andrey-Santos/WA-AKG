@@ -81,6 +81,8 @@ export default function ApiDocsPage() {
         { category: "Messaging", method: "POST", path: "/api/messages/[sessionId]/broadcast", description: "Broadcast message", params: "Path: sessionId, Body: { recipients[], message (supports @Nome), recipientNames?: { [recipient]: name }, removeFromName?: string[], firstNameOnly?: boolean, delay?: ms, antiBan?: boolean (default true) }" },
         { category: "Messaging", method: "GET", path: "/api/messages/[sessionId]/broadcast/history", description: "Get broadcast history", params: "Path: sessionId, Query: limit, offset" },
         { category: "Messaging", method: "GET", path: "/api/messages/[sessionId]/broadcast/history/[logId]", description: "Get broadcast detail", params: "Path: sessionId, logId" },
+        { category: "Messaging", method: "POST", path: "/api/messages/[sessionId]/broadcast/history/[logId]/stop", description: "Stop a running broadcast", params: "Path: sessionId, logId (broadcastId)" },
+        { category: "Messaging", method: "POST", path: "/api/messages/[sessionId]/broadcast/history/[logId]/resume", description: "Resume a stopped broadcast (skips contacts already sent)", params: "Path: sessionId, logId" },
         { category: "Messaging", method: "DELETE", path: "/api/messages/[sessionId]/[jid]/[messageId]", description: "Delete message", params: "Path: sessionId, jid, messageId" },
 
         { category: "Messaging", method: "GET", path: "/api/messages/[sessionId]/download/[messageId]/media", description: "Download media", params: "Path: sessionId, messageId" },
