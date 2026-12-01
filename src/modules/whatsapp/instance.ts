@@ -18,7 +18,11 @@ import { antispam } from "./antispam";
 import { logger } from "@/lib/logger";
 import { isInteractiveContent, handleInteractiveMessageDispatch } from "./interactive";
 
-const MAX_RECONNECT_ATTEMPTS = 3;
+// Reconnect delays after an unexpected disconnect (last one repeats forever; only logout stops a session)
+const RECONNECT_DELAYS_MS = [5_000, 15_000, 60_000, 300_000];
+// Group sync is rate limited by WhatsApp: at most once per session every 6h, not on every reconnect
+const GROUP_SYNC_INTERVAL_MS = 6 * 3_600_000;
+const lastGroupSync: Map<string, number> = ((globalThis as any).__lastGroupSync ??= new Map());
 
 export class WhatsAppInstance {
     socket: WASocket | null = null;
@@ -190,43 +194,22 @@ export class WhatsAppInstance {
                     return;
                 }
 
-                // Unexpected disconnect: retry with limit
+                // Unexpected disconnect (network, WhatsApp throttling...): keep retrying with growing delay
                 this.reconnectCount++;
-                const remaining = MAX_RECONNECT_ATTEMPTS - this.reconnectCount + 1;
+                const delay = RECONNECT_DELAYS_MS[Math.min(this.reconnectCount, RECONNECT_DELAYS_MS.length) - 1];
+                this.status = "DISCONNECTED";
+                this.io?.to(this.sessionId).emit("connection.update", { status: "DISCONNECTED", qr: null });
+                await prisma.session.update({
+                    where: { sessionId: this.sessionId },
+                    data: { status: "DISCONNECTED", qr: null }
+                }).catch(() => {});
 
-                if (remaining > 0) {
-                    this.status = "DISCONNECTED";
-                    this.io?.to(this.sessionId).emit("connection.update", { status: "DISCONNECTED", qr: null });
-                    await prisma.session.update({
-                        where: { sessionId: this.sessionId },
-                        data: { status: "DISCONNECTED", qr: null }
-                    }).catch(() => {});
-
-                    logger.warn("Instance",
-                        `Session ${this.sessionId} disconnected. Reconnecting (${this.reconnectCount}/${MAX_RECONNECT_ATTEMPTS})...`
-                    );
-                    setTimeout(() => {
-                        if (!this.isStopped) this.init();
-                    }, 3000);
-                } else {
-                    // Max retries exceeded — auto-stop
-                    this.status = "STOPPED";
-                    this.socket = null;
-                    this.reconnectCount = 0;
-                    this.isStopped = true; // prevent further retries
-                    this.io?.to(this.sessionId).emit("connection.update", { status: "STOPPED", qr: null });
-
-                    await prisma.session.update({
-                        where: { sessionId: this.sessionId },
-                        data: { status: "STOPPED", qr: null }
-                    }).catch(() => {});
-                    logger.error("Instance",
-                        `Session ${this.sessionId} max reconnects (${MAX_RECONNECT_ATTEMPTS}) reached. Auto-stopped.`
-                    );
-
-                    // Remove from memory manager
-                    this.onRemovedFromManager?.();
-                }
+                logger.warn("Instance",
+                    `Session ${this.sessionId} disconnected (code ${code ?? "none"}: ${(lastDisconnect?.error as any)?.message ?? "unknown"}). Retry #${this.reconnectCount} in ${delay / 1000}s...`
+                );
+                setTimeout(() => {
+                    if (!this.isStopped) this.init();
+                }, delay);
             }
 
             if (connection === "open") {
@@ -239,10 +222,13 @@ export class WhatsAppInstance {
 
                 this.io?.to(this.sessionId).emit("connection.update", { status: "CONNECTED", qr: null });
 
-                try {
-                    await syncGroups(this.socket as WASocket, this.sessionId);
-                } catch (e) {
-                    logger.error("Instance", "Group sync failed:", e);
+                if (Date.now() - (lastGroupSync.get(this.sessionId) ?? 0) > GROUP_SYNC_INTERVAL_MS) {
+                    lastGroupSync.set(this.sessionId, Date.now());
+                    try {
+                        await syncGroups(this.socket as WASocket, this.sessionId);
+                    } catch (e) {
+                        logger.error("Instance", "Group sync failed:", e);
+                    }
                 }
 
                 bindAutoReply(this.socket as WASocket, this.sessionId);
