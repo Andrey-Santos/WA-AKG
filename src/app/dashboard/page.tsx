@@ -101,7 +101,7 @@ export default async function DashboardPage() {
                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{t("title")}</h2>
                     <p className="text-sm text-slate-500 mt-1">{t("subtitle")}</p>
                 </div>
-                <Link href="/dashboard/sessions">
+                <Link prefetch={false} href="/dashboard/sessions">
                     <Button size="sm" className="gap-2">
                         <Plus className="h-4 w-4" /> {t("addSession")}
                     </Button>
@@ -138,7 +138,7 @@ export default async function DashboardPage() {
                     {quickActions.map((action) => {
                         const Icon = action.icon;
                         return (
-                            <Link key={action.href} href={action.href}>
+                            <Link prefetch={false} key={action.href} href={action.href}>
                                 <Card className="glass-panel border-border/50 shadow-sm hover:shadow-md hover:shadow-primary/10 hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer h-full">
                                     <CardContent className="p-4 flex items-center gap-3">
                                         <div className="bg-muted/50 p-2.5 rounded-xl group-hover:bg-primary transition-colors border border-border/50 shadow-sm">
@@ -160,7 +160,7 @@ export default async function DashboardPage() {
             <div>
                 <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-widest">{t("sessions.title")}</h3>
-                    <Link href="/dashboard/sessions" className="text-xs text-primary hover:text-primary/80 font-medium flex items-center gap-1 transition-colors">
+                    <Link prefetch={false} href="/dashboard/sessions" className="text-xs text-primary hover:text-primary/80 font-medium flex items-center gap-1 transition-colors">
                         {t("sessions.viewAll")} <ArrowRight size={14} />
                     </Link>
                 </div>
@@ -173,7 +173,7 @@ export default async function DashboardPage() {
                             </div>
                             <p className="text-sm font-medium text-slate-600 mb-1">{t("sessions.emptyTitle")}</p>
                             <p className="text-xs text-slate-400 mb-4">{t("sessions.emptyDescription")}</p>
-                            <Link href="/dashboard/sessions">
+                            <Link prefetch={false} href="/dashboard/sessions">
                                 <Button size="sm" variant="outline" className="gap-2">
                                     <Plus className="h-4 w-4" /> {t("sessions.createSession")}
                                 </Button>
@@ -187,7 +187,7 @@ export default async function DashboardPage() {
                             const isDisconnected = !isConnected;
 
                             return (
-                                <Link key={s.id} href={`/dashboard/sessions/${s.sessionId}`}>
+                                <Link prefetch={false} key={s.id} href={`/dashboard/sessions/${s.sessionId}`}>
                                     <Card className="glass-panel border-border/50 shadow-sm hover:shadow-md hover:shadow-primary/5 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer h-full">
                                         <CardContent className="p-4">
                                             <div className="flex items-start justify-between mb-2">

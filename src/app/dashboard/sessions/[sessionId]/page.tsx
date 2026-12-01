@@ -211,7 +211,7 @@ export default function SessionDetailPage() {
         <div className="max-w-4xl mx-auto space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
                 <Button variant="ghost" asChild className="self-start">
-                    <Link href="/dashboard/sessions">
+                    <Link prefetch={false} href="/dashboard/sessions">
                         <ArrowLeft className="mr-2 h-4 w-4" /> {t("back")}
                     </Link>
                 </Button>

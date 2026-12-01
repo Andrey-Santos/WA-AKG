@@ -31,7 +31,7 @@ export function SessionGuard({ children }: { children: ReactNode }) {
                 {sessions.length === 0 && (
                     <div className="flex flex-col gap-2">
                         <p className="text-sm text-gray-500">{t("noSessionsYet")}</p>
-                        <Link href="/dashboard/sessions">
+                        <Link prefetch={false} href="/dashboard/sessions">
                             <Button variant="outline">{t("createSession")}</Button>
                         </Link>
                     </div>

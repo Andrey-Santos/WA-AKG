@@ -5,6 +5,8 @@ import { useEffect } from "react";
 export function UpdateChecker() {
     useEffect(() => {
         const checkUpdates = async () => {
+            // Once per browser tab session: the server call costs ~2s on every dashboard open
+            try { if (sessionStorage.getItem("updateChecked")) return; sessionStorage.setItem("updateChecked", "1"); } catch {}
             try {
                 // Determine if we should check. Maybe check localStorage to avoid spamming every reload?
                 // User said "setiap kali ada yang masuk dashboard", implying every time or session start.
