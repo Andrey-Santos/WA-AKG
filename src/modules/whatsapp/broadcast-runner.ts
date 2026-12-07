@@ -44,6 +44,9 @@ export function startBroadcast(broadcastId: string): boolean {
     return true;
 }
 
+// Session-level failures (socket down), not the recipient's fault: pause instead of marking contacts as failed
+const isConnectionError = (msg: string) => /connection (closed|failure|lost)|session not ready|timed out/i.test(msg);
+
 const sleep = (ms: number, signal: AbortSignal) =>
     new Promise<void>((resolve) => {
         if (signal.aborted) return resolve();
@@ -92,6 +95,7 @@ async function run(broadcastId: string, signal: AbortSignal) {
     emit({ status: "running", sent, failed, current: null, progress: Math.round(((sent + failed) / total) * 100), startedAt: log.startedAt.toISOString() });
 
     const pending = log.recipients;
+    let interrupted = false;
     for (let i = 0; i < pending.length; i++) {
         if (signal.aborted) break;
         const { jid, name } = pending[i];
@@ -128,8 +132,14 @@ async function run(broadcastId: string, signal: AbortSignal) {
                 data: { status: "sent", sentAt: new Date() },
             });
         } catch (e: any) {
-            failed++;
             const error = e.message || "Unknown error";
+            if (isConnectionError(error)) {
+                // Keep this contact (and the rest) pending so "Resume" sends them once the session is back
+                await logError({ sessionId, source: "BROADCAST", refLabel: broadcastId, target: jid, message: `Paused: ${error}` });
+                interrupted = true;
+                break;
+            }
+            failed++;
             errors.push({ jid, error });
             console.error(`Failed to send broadcast to ${jid}`, e);
             await logError({ sessionId, source: "BROADCAST", refLabel: broadcastId, target: jid, message: error });
@@ -156,7 +166,7 @@ async function run(broadcastId: string, signal: AbortSignal) {
         }
     }
 
-    const cancelled = signal.aborted;
+    const cancelled = signal.aborted || interrupted;
     const status = cancelled ? "cancelled" : "completed";
     await prisma.broadcastLog.update({ where: { id: broadcastId }, data: { status, sent, failed, completedAt: new Date() } });
     emit({ status, sent, failed, errors, progress: Math.round(((sent + failed) / total) * 100), completedAt: new Date().toISOString() });
