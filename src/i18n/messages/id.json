@@ -340,7 +340,7 @@
     "tabNew": "Broadcast Baru",
     "tabHistory": "Riwayat",
     "recipientsTitle": "Penerima",
-    "recipientsDescription": "Tempel dua kolom dari Excel: nomor dan nama (nama belum digunakan).",
+    "recipientsDescription": "Tempel dari Excel atau CSV \";\": nomor dan nama, urutan bebas. Nama mengisi @Nome.",
     "colNumber": "Nomor",
     "colName": "Nama (opsional)",
     "importContacts": "Impor kontak",

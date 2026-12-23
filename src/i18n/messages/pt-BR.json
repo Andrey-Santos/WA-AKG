@@ -340,7 +340,7 @@
     "tabNew": "Novo Disparo",
     "tabHistory": "Histórico",
     "recipientsTitle": "Destinatários",
-    "recipientsDescription": "Cole do Excel duas colunas: número e nome (o nome ainda não é usado).",
+    "recipientsDescription": "Cole do Excel ou de um CSV com \";\": número e nome, em qualquer ordem. O nome entra no @Nome.",
     "colNumber": "Número",
     "colName": "Nome (opcional)",
     "importContacts": "Importar contatos",

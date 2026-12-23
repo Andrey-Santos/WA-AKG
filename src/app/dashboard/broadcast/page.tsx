@@ -259,15 +259,18 @@ export default function BroadcastPage() {
         list.length === 0 || list[list.length - 1].number || list[list.length - 1].name ? [...list, ...emptyRows(1)] : list;
     const updateRow = (i: number, field: keyof Row, value: string) =>
         setRows(prev => withSpareRow(prev.map((r, idx) => (idx === i ? { ...r, [field]: value } : r))));
-    // Excel paste: "number<TAB>name" lines spread across rows starting at the focused row
+    // Spreadsheet/CSV paste (tab or ";" columns, any order): the phone is the numeric column, the name is the
+    // first other filled one. Lines are spread across rows starting at the focused row.
     const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>, start: number) => {
         const text = e.clipboardData.getData("text");
-        if (!/[\t\r\n]/.test(text)) return; // single value: normal paste
+        if (!/[\t;\r\n]/.test(text)) return; // single value: normal paste
         e.preventDefault();
         const lines = text.replace(/\r/g, "").replace(/\n+$/, "").split("\n").map(l => {
-            const [number = "", ...rest] = l.split("\t");
-            return { number: number.trim(), name: rest.join(" ").trim() };
-        }).filter(l => /\d/.test(l.number)); // drops Excel header rows
+            const cells = l.split(/[\t;]/).map(c => c.trim());
+            const phone = cells.findIndex(c => /^\d{8,}(@[\w.]+)?$/.test(c.replace(/[\s()+.-]/g, "")));
+            const name = cells.find((c, i) => i !== phone && c) ?? "";
+            return { number: cells[phone] ?? cells[0] ?? "", name };
+        }).filter(l => /\d/.test(l.number)); // drops header rows
         setRows(prev => {
             const next = [...prev];
             lines.forEach((l, k) => { next[start + k] = l; });

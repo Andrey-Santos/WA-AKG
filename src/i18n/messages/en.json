@@ -340,7 +340,7 @@
     "tabNew": "New Broadcast",
     "tabHistory": "History",
     "recipientsTitle": "Recipients",
-    "recipientsDescription": "Paste two columns from Excel: number and name (name is not used yet).",
+    "recipientsDescription": "Paste from Excel or a \";\" CSV: number and name, in any order. The name fills @Nome.",
     "colNumber": "Number",
     "colName": "Name (optional)",
     "importContacts": "Import contacts",
