@@ -15,6 +15,7 @@ import { bindContactSync } from "./store/contacts";
 import { bindAutoReply } from "./store/autoreply";
 import { bindPpGuard } from "./store/ppguard";
 import { antispam } from "./antispam";
+import { shouldIgnoreGroup } from "./ignoreGroups";
 import { logger } from "@/lib/logger";
 import { isInteractiveContent, handleInteractiveMessageDispatch } from "./interactive";
 
@@ -75,6 +76,8 @@ export class WhatsAppInstance {
             syncFullHistory: true,
             // Link no texto vira cartao com imagem (usa link-preview-js).
             generateHighQualityLinkPreview: true,
+            // Grupos: nao descriptografa nem dispara eventos (sem escrita no banco).
+            shouldIgnoreJid: (jid: string) => shouldIgnoreGroup(jid),
         });
 
         // Attach Lekzo Baileys compatible helper methods

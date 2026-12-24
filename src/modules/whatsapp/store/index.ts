@@ -7,6 +7,7 @@ import { resolveToPhoneJid, isLidJid, normalizeJid } from "@/lib/jid-utils";
 
 import { Server } from "socket.io";
 import { logger } from "@/lib/logger";
+import { shouldIgnoreGroup } from "../ignoreGroups";
 
 export const bindSessionStore = (sock: WASocket, sessionId: string, io: Server | null) => {
     // Set start time for uptime command
@@ -31,6 +32,9 @@ export const bindSessionStore = (sock: WASocket, sessionId: string, io: Server |
 
     // Handle Messages
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
+        messages = messages.filter(m => !shouldIgnoreGroup(m.key?.remoteJid));
+        if (messages.length === 0) return;
+
         // Process all message types: notify, append, and history sync
         if (type !== 'notify' && type !== 'append') {
             // For history sync, we still want to save messages
@@ -92,6 +96,7 @@ export const bindSessionStore = (sock: WASocket, sessionId: string, io: Server |
 
     // Handle Message History Sync (when connecting for the first time or syncing)
     sock.ev.on('messaging-history.set', async ({ messages, chats, contacts, isLatest }) => {
+        messages = messages?.filter(m => !shouldIgnoreGroup(m.key?.remoteJid));
         logger.info("Store", `History sync: ${messages?.length || 0} messages, ${chats?.length || 0} chats, ${contacts?.length || 0} contacts, latest: ${isLatest}`);
 
         // Ensure we have the database session ID
@@ -174,6 +179,7 @@ export const bindSessionStore = (sock: WASocket, sessionId: string, io: Server |
             try {
                 const keyId = update.key?.id;
                 if (!keyId) continue;
+                if (shouldIgnoreGroup(update.key?.remoteJid)) continue;
 
                 const statusMap: Record<number, string> = {
                     0: 'PENDING',
