@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import * as Sentry from '@sentry/nextjs';
 import { AlertTriangle, RotateCcw, Home, ChevronRight, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -17,6 +18,8 @@ export default function ErrorPage({
 
   useEffect(() => {
     setMounted(true);
+    // With a digest, the error came from the server and was already reported there.
+    if (!error.digest) Sentry.captureException(error);
     console.error('Application runtime error boundary caught:', error);
   }, [error]);
 
